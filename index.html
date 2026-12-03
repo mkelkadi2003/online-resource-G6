@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guess the Lesson Title — 5-Min Detective Game</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Archivo Black & Space Grotesk -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --paper: #faf9f4;
+      --manila: #f3e6c3;
+      --ink: #111111;
+      --cyan: #00E5FF;
+      --magenta: #FF1E8E;
+      --yellow: #FFE600;
+      --green: #16a34a;
+    }
+
+    body {
+      background-color: var(--paper);
+      background-image:
+        linear-gradient(to right, rgba(17, 17, 17, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(17, 17, 17, 0.08) 1px, transparent 1px);
+      background-size: 28px 28px;
+      color: var(--ink);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 18px;
+      min-height: 100vh;
+    }
+
+    .font-display {
+      font-family: 'Archivo Black', sans-serif;
+      letter-spacing: -0.02em;
+    }
+
+    .manila-tab {
+      background: var(--manila);
+      border: 3px solid var(--ink);
+      border-bottom: none;
+      border-radius: 12px 12px 0 0;
+      display: inline-block;
+      padding: 6px 20px;
+      font-weight: 700;
+      font-size: 15px;
+      position: relative;
+      top: 3px;
+      z-index: 2;
+    }
+
+    .manila-folder {
+      background: var(--manila);
+      border: 3px solid var(--ink);
+      box-shadow: 7px 7px 0px var(--ink);
+      border-radius: 0 16px 16px 16px;
+    }
+
+    .brutal-card {
+      background: #ffffff;
+      border: 3px solid var(--ink);
+      box-shadow: 5px 5px 0px var(--ink);
+      border-radius: 14px;
+    }
+
+    .brutal-btn {
+      border: 3px solid var(--ink);
+      box-shadow: 4px 4px 0px var(--ink);
+      border-radius: 12px;
+      font-weight: 700;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+      cursor: pointer;
+    }
+
+    .brutal-btn:hover:not(:disabled) {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0px var(--ink);
+    }
+
+    .brutal-btn:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px var(--ink);
+    }
+
+    .cmyk-bar {
+      background: linear-gradient(
+        to right,
+        var(--cyan) 0% 25%,
+        var(--magenta) 25% 50%,
+        var(--yellow) 50% 75%,
+        var(--ink) 75% 100%
+      );
+    }
+
+    /* Secret Title Letter Tiles */
+    .letter-tile {
+      width: 34px;
+      height: 44px;
+      border: 3px solid var(--ink);
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Archivo Black', sans-serif;
+      font-size: 20px;
+      background: #ffffff;
+      box-shadow: 2px 2px 0px var(--ink);
+      transition: all 0.25s ease;
+    }
+
+    @media (min-width: 640px) {
+      .letter-tile {
+        width: 42px;
+        height: 52px;
+        font-size: 24px;
+      }
+    }
+
+    .letter-tile.unlocked {
+      background: var(--yellow);
+      transform: translateY(-2px);
+    }
+
+    .rubber-stamp {
+      border: 4px solid currentColor;
+      border-radius: 10px;
+      padding: 6px 16px;
+      font-family: 'Archivo Black', sans-serif;
+      text-transform: uppercase;
+      display: inline-block;
+      transform: rotate(-4deg);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.95); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .animate-pop {
+      animation: popIn 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="pb-12">
+
+  <!-- TOP BAR: 5:00 TIMER, STEP PROGRESS & SOUND -->
+  <header class="sticky top-0 z-30 bg-[#faf9f4]/95 backdrop-blur border-b-[3px] border-[#111]">
+    <div class="h-2 w-full cmyk-bar"></div>
+    <div class="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Game Title -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-full bg-[#00E5FF] border-[3px] border-[#111] flex items-center justify-center shadow-[2px_2px_0px_#111] text-xl">
+          🔍
+        </div>
+        <span class="font-display text-lg sm:text-xl uppercase">Guess the Lesson Title</span>
+      </div>
+
+      <!-- Step Progress Pill -->
+      <div class="flex items-center gap-2 bg-white border-[3px] border-[#111] px-3.5 py-1.5 rounded-xl shadow-[3px_3px_0px_#111]">
+        <span id="step-label" class="font-bold text-sm sm:text-base">Step 1 of 5</span>
+        <div class="w-20 sm:w-28 h-3 bg-neutral-200 border-2 border-[#111] rounded-full overflow-hidden">
+          <div id="step-bar" class="h-full bg-[#FF1E8E] transition-all duration-300" style="width: 20%;"></div>
+        </div>
+      </div>
+
+      <!-- 5:00 Timer & Controls -->
+      <div class="flex items-center gap-2">
+        <div class="bg-[#FFE600] border-[3px] border-[#111] px-3.5 py-1.5 rounded-xl shadow-[3px_3px_0px_#111] font-display text-base sm:text-lg flex items-center gap-1.5">
+          <span>⏱️</span>
+          <span id="timer-display">05:00</span>
+        </div>
+        <button onclick="toggleTimer()" id="pause-btn" class="brutal-btn bg-white px-3 py-1.5 text-sm" title="Pause / Resume Timer">
+          ⏸️
+        </button>
+        <button onclick="resetGame()" class="brutal-btn bg-white px-3 py-1.5 text-sm" title="Restart Game">
+          🔄
+        </button>
+        <button onclick="toggleSound()" id="sound-btn" class="brutal-btn bg-white px-3 py-1.5 text-sm" title="Sound On/Off">
+          🔊
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-4xl mx-auto px-4 mt-6">
+
+    <!-- 1. START SCREEN -->
+    <div id="start-screen" class="animate-pop">
+      <div class="manila-tab">CASE FILE #001 • 5-MIN CLASS WARM-UP</div>
+      <div class="manila-folder p-6 sm:p-10 text-center">
+        <div class="brutal-card p-6 sm:p-10 bg-white">
+          <div class="inline-flex items-center gap-2 bg-[#FFE600] border-[3px] border-[#111] px-4 py-1.5 rounded-xl shadow-[3px_3px_0px_#111] font-display text-sm sm:text-base mb-5">
+            <span>⏱️</span>
+            <span>5:00 MINUTE MISSION</span>
+          </div>
+
+          <h1 class="font-display text-3xl sm:text-5xl text-[#111] leading-tight mb-4">
+            Crack the Secret Lesson Title!
+          </h1>
+
+          <p class="text-lg sm:text-xl font-bold text-neutral-700 max-w-2xl mx-auto mb-8">
+            Solve 5 quick clues to unlock the 3 secret words of today's Digital Detective lesson—or guess the title early!
+          </p>
+
+          <button onclick="startMission()" class="brutal-btn bg-[#00E5FF] hover:bg-[#33ecff] text-[#111] px-8 py-4 sm:px-10 sm:py-5 font-display text-xl sm:text-2xl uppercase">
+            🚀 Start 5-Min Mission
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACTIVE GAMEPLAY WRAPPER (HIDDEN UNTIL START) -->
+    <div id="active-wrapper" class="hidden">
+
+      <!-- PROMINENT SECRET LESSON TITLE DECODER BOARD -->
+      <div class="brutal-card p-5 sm:p-6 bg-white mb-6 text-center">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <span class="bg-[#111] text-[#FFE600] font-bold text-xs sm:text-sm px-3 py-1 rounded-lg uppercase tracking-wider">
+            🔐 Mystery Title Decoder (3 Words)
+          </span>
+          <button onclick="openGuessModal()" class="brutal-btn bg-[#FF1E8E] text-white px-4 py-2 text-sm sm:text-base uppercase font-display">
+            💡 GUESS THE TITLE NOW!
+          </button>
+        </div>
+
+        <!-- 3 Clear Word Rows -->
+        <div id="title-board" class="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-4 sm:gap-6 py-2"></div>
+
+        <p class="text-sm sm:text-base font-bold text-neutral-600 mt-3">
+          Solve each clue below to unlock letters in the 3 words—or click <span class="underline">Guess the Title Now!</span>
+        </p>
+      </div>
+
+      <!-- ACTIVE CLUE CARD (MANILA FOLDER) -->
+      <div id="game-area" class="animate-pop">
+        <div id="clue-tab" class="manila-tab">CLUE 1 OF 5 • WORD 1 HINT (5 LETTERS)</div>
+        <div class="manila-folder p-6 sm:p-8">
+          <div class="brutal-card p-6 sm:p-8 bg-white">
+            <!-- Big Clear Question -->
+            <h2 id="question-text" class="font-display text-2xl sm:text-3xl leading-snug text-[#111] mb-6">
+              Action Word (5 letters): When you apply a tool like a dictionary or calculator to solve a problem, what are you doing with it?
+            </h2>
+
+            <!-- 3 Big Choices -->
+            <div id="choices-container" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
+
+            <!-- Instant Inline Feedback Banner -->
+            <div id="inline-feedback" class="hidden mt-5 p-4 rounded-xl border-[3px] border-[#111] font-bold text-base sm:text-lg text-center"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VICTORY SCREEN -->
+      <div id="victory-area" class="hidden animate-pop">
+        <div class="brutal-card p-8 sm:p-10 bg-white text-center">
+          <div class="rubber-stamp text-green-600 text-xl sm:text-2xl mb-4">
+            ✓ CASE CLOSED!
+          </div>
+
+          <p class="text-lg sm:text-xl font-bold text-neutral-700 mb-3">
+            Today's Lesson Title:
+          </p>
+
+          <div class="bg-[#00E5FF] border-[3px] border-[#111] rounded-2xl px-6 py-4 inline-block shadow-[5px_5px_0px_#111] mb-6">
+            <h2 class="font-display text-2xl sm:text-4xl text-[#111]">
+              USING ONLINE RESOURCES
+            </h2>
+          </div>
+
+          <div class="mb-6">
+            <span class="bg-[#FFE600] border-[3px] border-[#111] px-5 py-2 rounded-xl font-display text-lg sm:text-xl shadow-[3px_3px_0px_#111]">
+              ⏱️ Time Remaining: <span id="completion-time">03:45</span>
+            </span>
+          </div>
+
+          <div>
+            <button onclick="resetGame()" class="brutal-btn bg-[#FF1E8E] text-white px-8 py-4 font-display text-lg uppercase">
+              🔄 Play Again
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- GUESS THE TITLE MODAL -->
+  <div id="guess-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4">
+    <div class="brutal-card max-w-lg w-full p-6 sm:p-8 bg-[#faf9f4] animate-pop">
+      <div class="flex items-center justify-between mb-3">
+        <span class="bg-[#FFE600] border-2 border-[#111] px-3 py-1 rounded-lg font-bold text-sm uppercase">
+          🔑 Crack the 3-Word Title
+        </span>
+        <button onclick="closeGuessModal()" class="brutal-btn bg-white px-3 py-1 text-base">✕</button>
+      </div>
+
+      <h3 class="font-display text-2xl mb-1">What is Today's Lesson Title?</h3>
+      <p class="text-base font-bold text-neutral-700 mb-3">
+        Type the 3 words below or tap word tiles to build the title:
+      </p>
+
+      <!-- Quick Clickable Word Tiles -->
+      <div class="flex flex-wrap gap-2 mb-3">
+        <button type="button" onclick="appendWordTile('USING')" class="brutal-btn bg-[#00E5FF]/30 hover:bg-[#00E5FF] px-3 py-1.5 text-sm font-display">+ USING</button>
+        <button type="button" onclick="appendWordTile('ONLINE')" class="brutal-btn bg-[#FFE600]/50 hover:bg-[#FFE600] px-3 py-1.5 text-sm font-display">+ ONLINE</button>
+        <button type="button" onclick="appendWordTile('RESOURCES')" class="brutal-btn bg-[#FF1E8E]/20 hover:bg-[#FF1E8E] hover:text-white px-3 py-1.5 text-sm font-display">+ RESOURCES</button>
+        <button type="button" onclick="clearGuessInput()" class="brutal-btn bg-white px-3 py-1.5 text-sm">Clear</button>
+      </div>
+
+      <input
+        type="text"
+        id="title-guess-input"
+        placeholder="e.g. USING ONLINE RESOURCES"
+        onkeydown="if(event.key==='Enter') submitTitleGuess()"
+        class="w-full border-[3px] border-[#111] rounded-xl px-4 py-3.5 font-display text-lg uppercase bg-white mb-3 focus:outline-none focus:ring-4 focus:ring-[#00E5FF]"
+      />
+
+      <p id="modal-feedback" class="text-base font-bold text-[#FF1E8E] min-h-[24px] mb-4"></p>
+
+      <div class="flex justify-end gap-3">
+        <button onclick="closeGuessModal()" class="brutal-btn bg-white px-5 py-2.5 text-base">
+          Back to Clues
+        </button>
+        <button onclick="submitTitleGuess()" class="brutal-btn bg-[#00E5FF] px-6 py-2.5 font-display text-base uppercase">
+          CHECK ANSWER
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // GAME DATA: SECRET TITLE & 5 KID-FRIENDLY CLUE ROUNDS
+    // =========================================================================
+    // Index map for "USING ONLINE RESOURCES" (length 22):
+    // 0:U, 1:S, 2:I, 3:N, 4:G | 5:' ' | 6:O, 7:N, 8:L, 9:I, 10:N, 11:E | 12:' ' | 13:R, 14:E, 15:S, 16:O, 17:U, 18:R, 19:C, 20:E, 21:S
+    const SECRET_TITLE = "USING ONLINE RESOURCES";
+
+    // Starter letters:
+    // Word 1: U _ I _ _  (indices 0, 2)
+    // Word 2: O _ _ I _ _  (indices 6, 9)
+    // Word 3: R _ S _ _ R _ _ S  (indices 13, 15, 18, 21)
+    const STARTER_INDICES = [0, 2, 6, 9, 13, 15, 18, 21];
+
+    const ROUNDS = [
+      {
+        tab: "CLUE 1 OF 5 • WORD 1 HINT (5 LETTERS)",
+        question: "Action Word (5 letters): When you apply a tool like a dictionary or calculator to solve a problem, what are you doing with it?",
+        choices: ["USING it", "HIDING it", "BREAKING it"],
+        correctIndex: 0,
+        unlockIndices: [1, 3, 4], // Completes U S I N G
+        successNote: "✓ Yes! Word 1 is USING!"
+      },
+      {
+        tab: "CLUE 2 OF 5 • WORD 2 HINT (6 LETTERS)",
+        question: "Where Are We Searching? (6 letters): Wikis, websites, and search engines are all found on the internet. Another word for 'on the internet' is...",
+        choices: ["ONLINE", "OFFLINE", "OUTSIDE"],
+        correctIndex: 0,
+        unlockIndices: [7, 8, 10, 11], // Completes O N L I N E
+        successNote: "✓ Awesome! Word 2 is ONLINE!"
+      },
+      {
+        tab: "CLUE 3 OF 5 • WORD 3 HINT (9 LETTERS)",
+        question: "Helpful Tools & Info (9 letters): Wikis, news sites, and university pages give us facts for our case. We call these helpful sources of information...",
+        choices: ["RESOURCES", "SANDWICHES", "MONSTERS"],
+        correctIndex: 0,
+        unlockIndices: [14, 16], // Unlocks E, O in RESOURCES
+        successNote: "✓ Great detective work! Letters unlocked in Word 3!"
+      },
+      {
+        tab: "CLUE 4 OF 5 • WORD 3 HINT (9 LETTERS)",
+        question: "Legal Evidence (9 letters): Photos and videos with Creative Commons (CC) licenses are safe digital ________ you can add to your project.",
+        choices: ["RESOURCES", "PASSWORDS", "ACCIDENTS"],
+        correctIndex: 0,
+        unlockIndices: [17, 19, 20], // Completes R E S O U R C E S
+        successNote: "✓ You got it! Word 3 is RESOURCES!"
+      },
+      {
+        tab: "CLUE 5 OF 5 • FINAL TITLE HINT (ALL 3 WORDS)",
+        question: "Put All 3 Clues Together! Today's Digital Detective mission is all about _______ _______ _________ safely and smartly!",
+        choices: ["USING ONLINE RESOURCES", "PLAYING VIDEO GAMES", "DRAWING PAPER MAPS"],
+        correctIndex: 0,
+        unlockIndices: [0,1,2,3,4,6,7,8,9,10,11,13,14,15,16,17,18,19,20,21],
+        successNote: "✓ Brilliant! You solved all 5 clues!"
+      }
+    ];
+
+    // =========================================================================
+    // STATE VARIABLES
+    // =========================================================================
+    let currentRound = 0;
+    let unlockedSet = new Set(STARTER_INDICES);
+    let totalSeconds = 300; // 5:00 minutes
+    let timerInterval = null;
+    let isPaused = false;
+    let soundOn = true;
+    let gameStarted = false;
+    let gameEnded = false;
+
+    // =========================================================================
+    // WEB AUDIO SOUND EFFECTS & TIMER HELPERS
+    // =========================================================================
+    let audioCtx = null;
+
+    function playTone(type) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === "click") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(520, now);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        } else if (type === "correct") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.09);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        } else if (type === "wrong") {
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.linearRampToValueAtTime(140, now + 0.22);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        } else if (type === "win") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.12);
+          osc.frequency.setValueAtTime(783.99, now + 0.24);
+          osc.frequency.setValueAtTime(1046.5, now + 0.36);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+          osc.start(now);
+          osc.stop(now + 0.65);
+        }
+      } catch (e) {
+        // Ignore audio errors if blocked by browser autoplay policy
+      }
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById("sound-btn").textContent = soundOn ? "🔊" : "🔇";
+      if (soundOn) playTone("click");
+    }
+
+    function formatTime(secs) {
+      const m = String(Math.floor(secs / 60)).padStart(2, "0");
+      const s = String(secs % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function startTimer() {
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (!gameStarted || isPaused || gameEnded) return;
+        if (totalSeconds > 0) {
+          totalSeconds--;
+          document.getElementById("timer-display").textContent = formatTime(totalSeconds);
+        } else {
+          clearInterval(timerInterval);
+          document.getElementById("timer-display").textContent = "00:00";
+        }
+      }, 1000);
+    }
+
+    function toggleTimer() {
+      playTone("click");
+      isPaused = !isPaused;
+      document.getElementById("pause-btn").textContent = isPaused ? "▶️" : "⏸️";
+    }
+
+    function startMission() {
+      playTone("correct");
+      gameStarted = true;
+      document.getElementById("start-screen").classList.add("hidden");
+      document.getElementById("active-wrapper").classList.remove("hidden");
+      renderTitleBoard();
+      renderRound();
+      startTimer();
+    }
+
+    // =========================================================================
+    // RENDER SECRET LESSON TITLE BOARD (3 LABELED WORD ROWS)
+    // =========================================================================
+    function renderTitleBoard() {
+      const board = document.getElementById("title-board");
+      board.innerHTML = "";
+      const words = SECRET_TITLE.split(" ");
+      let idx = 0;
+
+      words.forEach((word, wIndex) => {
+        const wordWrapper = document.createElement("div");
+        wordWrapper.className = "flex flex-col items-center bg-[#faf9f4] border-2 border-[#111] rounded-xl px-3 py-2";
+
+        const badge = document.createElement("span");
+        badge.className = "text-xs font-bold uppercase text-neutral-600 mb-1.5";
+        badge.textContent = `Word ${wIndex + 1} (${word.length} letters)`;
+        wordWrapper.appendChild(badge);
+
+        const wordGroup = document.createElement("div");
+        wordGroup.className = "inline-flex items-center gap-1.5";
+        for (let i = 0; i < word.length; i++) {
+          const tile = document.createElement("span");
+          const isOpen = unlockedSet.has(idx);
+          tile.className = "letter-tile" + (isOpen ? " unlocked" : "");
+          tile.textContent = isOpen ? word[i] : "_";
+          wordGroup.appendChild(tile);
+          idx++;
+        }
+        wordWrapper.appendChild(wordGroup);
+        board.appendChild(wordWrapper);
+        idx++; // skip space
+      });
+    }
+
+    // =========================================================================
+    // RENDER CLUE ROUND & HANDLE ANSWER SELECTION
+    // =========================================================================
+    function renderRound() {
+      const round = ROUNDS[currentRound];
+      document.getElementById("step-label").textContent = `Step ${currentRound + 1} of 5`;
+      document.getElementById("step-bar").style.width = `${((currentRound + 1) / 5) * 100}%`;
+      document.getElementById("clue-tab").textContent = round.tab;
+      document.getElementById("question-text").textContent = round.question;
+
+      const feedback = document.getElementById("inline-feedback");
+      feedback.classList.add("hidden");
+      feedback.textContent = "";
+
+      const container = document.getElementById("choices-container");
+      container.innerHTML = "";
+
+      const accents = [
+        "bg-[#00E5FF]/20 hover:bg-[#00E5FF]",
+        "bg-[#FFE600]/30 hover:bg-[#FFE600]",
+        "bg-[#FF1E8E]/15 hover:bg-[#FF1E8E] hover:text-white"
+      ];
+
+      round.choices.forEach((choiceText, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `brutal-btn ${accents[idx % accents.length]} p-4 sm:p-5 text-lg sm:text-xl font-display text-center`;
+        btn.textContent = choiceText;
+        btn.onclick = () => handleChoice(idx, btn);
+        container.appendChild(btn);
+      });
+    }
+
+    function handleChoice(selectedIndex, clickedBtn) {
+      const round = ROUNDS[currentRound];
+      const feedback = document.getElementById("inline-feedback");
+      const allBtns = document.querySelectorAll("#choices-container button");
+
+      if (selectedIndex === round.correctIndex) {
+        playTone("correct");
+        allBtns.forEach(b => (b.disabled = true));
+        clickedBtn.className = "brutal-btn bg-green-400 text-[#111] p-4 sm:p-5 text-lg sm:text-xl font-display text-center";
+
+        round.unlockIndices.forEach(i => unlockedSet.add(i));
+        renderTitleBoard();
+
+        feedback.className = "mt-5 p-4 rounded-xl border-[3px] border-[#111] bg-green-100 text-green-900 font-bold text-lg text-center animate-pop";
+        feedback.textContent = currentRound < 4
+          ? `${round.successNote} Next clue loading...`
+          : `${round.successNote} Case solved!`;
+
+        setTimeout(() => {
+          if (currentRound < 4) {
+            currentRound++;
+            renderRound();
+          } else {
+            triggerVictory();
+          }
+        }, 1200);
+      } else {
+        playTone("wrong");
+        feedback.className = "mt-5 p-4 rounded-xl border-[3px] border-[#111] bg-[#FF1E8E]/15 text-[#b30059] font-bold text-lg text-center animate-pop";
+        feedback.textContent = "Not quite! Read the hint carefully and try another choice.";
+      }
+    }
+
+    // =========================================================================
+    // GUESS THE TITLE MODAL & VICTORY
+    // =========================================================================
+    function appendWordTile(word) {
+      playTone("click");
+      const input = document.getElementById("title-guess-input");
+      const current = input.value.trim();
+      input.value = current ? `${current} ${word}` : word;
+      input.focus();
+    }
+
+    function clearGuessInput() {
+      playTone("click");
+      const input = document.getElementById("title-guess-input");
+      input.value = "";
+      input.focus();
+    }
+
+    function openGuessModal(allCluesDone = false) {
+      playTone("click");
+      const modal = document.getElementById("guess-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      document.getElementById("modal-feedback").textContent = allCluesDone
+        ? "All 5 clues solved! Enter the title shown on the board:"
+        : "";
+      const input = document.getElementById("title-guess-input");
+      input.value = "";
+      input.focus();
+    }
+
+    function closeGuessModal() {
+      const modal = document.getElementById("guess-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function submitTitleGuess() {
+      const raw = document.getElementById("title-guess-input").value;
+      const cleaned = raw.toUpperCase().replace(/[^A-Z0-9 ]/g, "").replace(/\s+/g, " ").trim();
+
+      if (cleaned === SECRET_TITLE || cleaned === "USING ONLINE RESOURCE") {
+        closeGuessModal();
+        triggerVictory();
+      } else {
+        playTone("wrong");
+        document.getElementById("modal-feedback").textContent =
+          "✗ Almost! Check the 3 word boxes on the board and try again.";
+      }
+    }
+
+    function triggerVictory() {
+      gameEnded = true;
+      clearInterval(timerInterval);
+
+      // Reveal every letter on the board
+      for (let i = 0; i < SECRET_TITLE.length; i++) {
+        if (SECRET_TITLE[i] !== " ") unlockedSet.add(i);
+      }
+      renderTitleBoard();
+
+      document.getElementById("completion-time").textContent = formatTime(totalSeconds);
+
+      document.getElementById("game-area").classList.add("hidden");
+      document.getElementById("victory-area").classList.remove("hidden");
+      playTone("win");
+    }
+
+    // =========================================================================
+    // RESET GAME
+    // =========================================================================
+    function resetGame() {
+      playTone("click");
+      clearInterval(timerInterval);
+      currentRound = 0;
+      unlockedSet = new Set(STARTER_INDICES);
+      totalSeconds = 300;
+      isPaused = false;
+      gameStarted = false;
+      gameEnded = false;
+
+      document.getElementById("timer-display").textContent = "05:00";
+      document.getElementById("pause-btn").textContent = "⏸️";
+      document.getElementById("step-label").textContent = "Step 1 of 5";
+      document.getElementById("step-bar").style.width = "20%";
+      document.getElementById("victory-area").classList.add("hidden");
+      document.getElementById("game-area").classList.remove("hidden");
+      document.getElementById("active-wrapper").classList.add("hidden");
+      document.getElementById("start-screen").classList.remove("hidden");
+      closeGuessModal();
+    }
+
+    // Initialize on load
+    window.onload = function () {
+      renderTitleBoard();
+      renderRound();
+    };
+  </script>
+</body>
+</html>
